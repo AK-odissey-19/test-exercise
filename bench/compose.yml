@@ -1,0 +1,40 @@
+# Isolated measurement stack: own project name, no published ports, no link to the application's compose file.
+name: northbank-bench
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: bench
+      POSTGRES_USER: bench
+      POSTGRES_PASSWORD: bench
+    shm_size: 1gb # parallel query on the large volume needs more than Docker's 64 MB
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "bench", "-d", "bench"]
+      interval: 1s
+      retries: 60
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
+    environment:
+      CLICKHOUSE_DB: bench
+      CLICKHOUSE_USER: bench
+      CLICKHOUSE_PASSWORD: bench
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - ch-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "bench", "--password", "bench", "-q", "SELECT 1"]
+      interval: 1s
+      retries: 60
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  pg-data:
+  ch-data:
