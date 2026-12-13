@@ -16,9 +16,11 @@ Route::get('/reports/partners-summary', function (Request $request) {
     $rows = DB::table('partner_reports')
         ->where($filters)
         ->select('campaign')
-        ->selectRaw('SUM(registrations) AS registrations, SUM(first_deposits) AS first_deposits, SUM(commission_minor) AS commission_minor')
+        // PostgreSQL returns SUM(bigint) as numeric (a string in PHP) and sorts NULL last;
+        // the casts and NULLS FIRST keep the response consumers saw on SQLite.
+        ->selectRaw('CAST(SUM(registrations) AS bigint) AS registrations, CAST(SUM(first_deposits) AS bigint) AS first_deposits, CAST(SUM(commission_minor) AS bigint) AS commission_minor')
         ->groupBy('campaign')
-        ->orderBy('campaign')
+        ->orderByRaw('campaign ASC NULLS FIRST')
         ->get();
 
     return response()->json(['data' => $rows]);

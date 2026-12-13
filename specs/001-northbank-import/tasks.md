@@ -6,12 +6,12 @@ Owners work in separate directories and follow plan.md, data-model.md and contra
 - [ ] T001 Docker Compose, Laravel 12, PostgreSQL, starter tests baseline (docker-compose.yml, app/, docker/)
 
 ## Phase 2: Core - US1, US2, US3 [owner: core agent, directory app/]
-- [ ] T002 [US2] Test then fix integer types and NULLS FIRST order in app/routes/web.php
-- [ ] T003 [US1] Migration for imports and day ownership in app/database/migrations/
-- [ ] T004 [US1] Parser and validation, tests first, app/app/PartnerReports/ and app/tests/
-- [ ] T005 [US1] Atomic replace with advisory lock, no-op and superseded-file rules, tests first, app/app/PartnerReports/
-- [ ] T006 [US1] Command with --dry-run and --force, feature tests for correction, replay, failure, app/app/Console/Commands/
-- [ ] T007 [US3] Preview and import HTTP endpoints with tests, app/routes/api.php
+- [x] T002 [US2] Test then fix integer types and NULLS FIRST order in app/routes/web.php
+- [x] T003 [US1] Migration for imports and day ownership in app/database/migrations/
+- [x] T004 [US1] Parser and validation, tests first, app/app/PartnerReports/ and app/tests/
+- [x] T005 [US1] Atomic replace with advisory lock, no-op and superseded-file rules, tests first, app/app/PartnerReports/
+- [x] T006 [US1] Command with --dry-run and --force, feature tests for correction, replay, failure, app/app/Console/Commands/
+- [x] T007 [US3] Preview and import HTTP endpoints with tests, app/routes/api.php
 
 ## Phase 3: US4 [P] [owner: reconcile agent, directory reconcile/]
 - [ ] T008 [P] [US4] Tests then FastAPI service, CLI and Dockerfile, reconcile/
