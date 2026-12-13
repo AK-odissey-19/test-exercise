@@ -41,5 +41,29 @@ services:
       timeout: 5s
       retries: 30
 
+  reconcile:
+    build: ./reconcile
+    environment:
+      DASHBOARD_URL: http://app:8000
+    volumes:
+      - ./fixtures:/data:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 20
+
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:8180:80"
+    depends_on:
+      app:
+        condition: service_healthy
+      reconcile:
+        condition: service_healthy
+
 volumes:
   db-data:

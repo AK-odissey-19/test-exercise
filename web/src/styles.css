@@ -1,0 +1,200 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1c2430;
+  background: #f4f5f7;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+section {
+  background: #fff;
+  border: 1px solid #d5d9e0;
+  border-radius: 8px;
+  padding: 0 1.25rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+button {
+  padding: 0.4rem 1.1rem;
+  border: 1px solid #5b6577;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+button:disabled {
+  background: #e3e6eb;
+  border-color: #c3c8d1;
+  color: #5b6577;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid #d97706;
+  outline-offset: 2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.25rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #d5d9e0;
+  overflow-wrap: anywhere;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tfoot {
+  font-weight: 700;
+}
+
+tr.changed,
+tr.unassigned {
+  background: #fff1c2;
+}
+
+tr.changed td,
+tr.unassigned th {
+  font-weight: 700;
+}
+
+.tag,
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.tag {
+  color: #7a4a00;
+}
+
+.badge-new,
+.badge-changed {
+  color: #7a4a00;
+}
+
+.badge-same-totals {
+  color: #47536a;
+}
+
+.badge-match {
+  color: #166534;
+}
+
+.badge-differs {
+  color: #a11212;
+}
+
+.notice {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 5px solid;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.notice p,
+.notice ul {
+  margin: 0.25rem 0;
+}
+
+.notice-ok {
+  background: #e7f6ec;
+  border-color: #166534;
+}
+
+.notice-warning {
+  background: #fff6da;
+  border-color: #b45309;
+}
+
+.notice-error {
+  background: #fdecec;
+  border-color: #a11212;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.check input {
+  margin-top: 0.35rem;
+}
+
+.status:empty {
+  margin: 0;
+}
+
+.hint {
+  color: #47536a;
+}
