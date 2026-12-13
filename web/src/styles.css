@@ -87,7 +87,43 @@ td {
   text-align: left;
   padding: 0.35rem 0.5rem;
   border-bottom: 1px solid #d5d9e0;
-  overflow-wrap: anywhere;
+}
+
+thead th,
+.number {
+  white-space: nowrap;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.group h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+
+.group h3 button {
+  width: 100%;
+  text-align: left;
+}
+
+.more {
+  display: block;
+  margin-top: 0.75rem;
 }
 
 tbody th {

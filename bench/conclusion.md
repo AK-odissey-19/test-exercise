@@ -29,7 +29,7 @@ on the copy.
 - A correction **deletes** rows (a code can disappear from a day). Append-only copying by id would keep the removed
   rows and overstate the totals.
 - Simplest option: partition the ClickHouse table by month (or partner and month while partners are few). A scheduled
-  job uses `partner_report_days.import_id` to find months changed since it last loaded them, reads each whole month
+  job compares `partner_report_day_hashes` with what it last loaded to find changed months, reads each whole month
   with the `postgresql()` table function into a staging table, then runs `ALTER TABLE ... REPLACE PARTITION`.
   Readers see the old month or the new one. Re-running the job is harmless.
 - Alternative for near-real-time: change data capture from the write-ahead log (for example PeerDB / ClickPipes)

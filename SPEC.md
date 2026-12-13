@@ -6,13 +6,15 @@ Northbank CSV -> Artisan command (or web upload) -> validate whole file -> one t
 replace the file's days in partner_reports -> GET /reports/partners-summary -> dashboard
 Portal CSV -> independent Python check <- same GET endpoint
 ```
-PostgreSQL is the only source of truth. ClickHouse holds generated data for a performance measurement only.
+PostgreSQL is the only source of truth: the whole stack runs in Docker, and PostgreSQL is what the role
+works with. The task only says SQLite is sufficient, so the change of database is our choice, not a request. ClickHouse holds generated data for a performance measurement only.
 
 ## Acceptance checks
 1. initial.csv then replacement.csv: 2026-06-02 = 18 / 3 / 16970, 2026-06-03 = 4 / 0 / 0; NB-OLD gone.
 2. After initial.csv alone 06-02 does not match the portal (4 deposits, 19345): the check must detect it.
 3. NB-A -> 101, NB-B -> 202; other codes are unassigned, listed and included in totals.
-4. Re-importing the latest file changes nothing. Re-importing a superseded file is refused (exit 2) without --force.
+4. Re-importing the latest file changes nothing. A file that would bring a day back to rows delivered before and
+   since replaced is refused (exit 2) without --force, also when those rows came in a different file.
 5. A malformed file (header, date, future date, amount, count, duplicate, no rows) exits 1 and changes nothing.
 6. Existing partner response is unchanged in keys, integer types and order (on PostgreSQL this needs explicit work).
 7. Another partner's rows and days absent from a file are untouched.

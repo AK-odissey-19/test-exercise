@@ -2,7 +2,8 @@
 
 ## Command
 `php artisan partner-reports:import-northbank {file} {--dry-run} {--force}`
-Exit 0 applied or previewed; 1 invalid file or unreadable; 2 stale without --force.
+Exit 0 applied or previewed; 1 invalid file, over 5 MB or unreadable; 2 stale without --force.
+Stale (superseded): a day the file would change has rows that were delivered for that day before.
 Prints per day: old totals -> new totals, removed codes, unassigned codes. Errors: `line N: reason`.
 
 ## HTTP (Laravel, routes/api.php, no auth - local demonstration)
@@ -20,11 +21,14 @@ optional `expected_state` (the `state_token` of a preview)
 ```
 `state_token` is returned by preview only: a SHA-256 of the stored rows (partner, day, code, campaign,
 registrations, first_deposits, commission_minor) of the days in the file.
-`before` is null for a new day. `import_id` is an integer after an import that wrote; when `unchanged` is true nothing is written, `import_id` is null and the status is 200 for both endpoints.
+`before` is null for a new day. `import_id` is an integer after an import that wrote; when `unchanged` is true no report data or import record is written (an import only records the day contents
+it saw, used to detect superseded files), `import_id` is null and the status is 200 for both endpoints.
+`stale` is true when a day the file would change has rows that were delivered for that day before.
 Errors:
-- 422 invalid file or request: `{"message":"…","errors":[{"line":3,"message":"…"}]}`. Every 422 of these two
-  endpoints has this shape; `line` is null when the error is not about one line (missing or oversized file,
-  invalid field, no data rows). At most 100 line errors are listed.
+- 422: `{"message":"…","errors":[{"line":3,"message":"…"}]}`. Every 422 of these two endpoints has this shape.
+  Invalid file contents are listed in `errors` (`line` is null when the error is not about one line, such as no
+  data rows; at most 100 errors). Request problems (missing file, over 5 MB, upload failure, invalid field) are
+  described in `message` only, with `errors: []`.
 - 409 (import only), nothing written:
   - `{"message":"The report changed since the preview. Preview again.","code":"state_changed"}` when
     `expected_state` is given and differs from the current state. Checked inside the locked transaction,
@@ -33,6 +37,7 @@ Errors:
 - 413 `{"message":"…"}` when the request body exceeds PHP `post_max_size`.
 
 ## Existing (unchanged)
+Filters that can match nothing (year 0000, a partner that is not UTF-8 text) return 200 `{"data":[]}`.
 `GET /reports/partners-summary?partner=northbank_za&day=2026-06-02` ->
 `{"data":[{"campaign":null,"registrations":2,"first_deposits":0,"commission_minor":-75}, …]}` integers; null campaign first.
 

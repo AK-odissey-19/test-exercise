@@ -35,7 +35,7 @@ An operator imports one Northbank CSV from the command line.
 
 ### User Story 3 - Operator sees consequences before writing (P2)
 1. A preview lists, per day, old and new totals, removed codes and unassigned codes, and writes nothing.
-2. A previously applied file whose days have since changed is refused unless the operator forces it.
+2. A file that would bring a day back to rows delivered before and since replaced is refused unless the operator forces it.
 
 ### User Story 4 - Independent reconciliation with the portal (P2)
 1. Given a portal CSV, every day is compared with what the dashboard endpoint returns; any difference is listed and the check fails.
@@ -58,10 +58,10 @@ than two decimals; concurrent imports; a day in the portal with no data on the d
 - FR-002 The whole file is validated before anything is written; writing is atomic.
 - FR-003 Errors name the line and the reason; failure is a non-zero exit.
 - FR-004 Repeating a delivery is safe.
-- FR-005 Every applied import is recorded (file name, content hash, time, row count, forced) and each day remembers which import wrote it. Refused and failed runs record nothing.
-- FR-006 If applying a file would change nothing (values and campaign), succeed without writing. Otherwise, if the same parsed rows were applied before, refuse unless forced. Limit: an old file never imported cannot be detected.
+- FR-005 Every applied import is recorded (file name, content hash, time, row count, forced). Every successful run, unchanged ones included, records the content hash of each day in the file. Previews and refused or failed runs record nothing.
+- FR-006 If applying a file would change nothing (values and campaign), succeed without writing report data or an import record. A file is superseded, and refused unless forced, if any day it would change has rows that were delivered for that day before, in any file. Limit: a day's old rows that were never imported cannot be detected.
 - FR-007 A preview mode writes nothing.
-- FR-014 A header-only file, a repeated (day, code), and a date after today in Africa/Johannesburg are rejected. Codes are trimmed, then matched case-sensitively; an empty code is rejected. Amounts must match `-?digits.dd`; -0.00 is 0.
+- FR-014 A header-only file, a repeated (day, code), and a date after today in Africa/Johannesburg are rejected. Codes are trimmed, then matched case-sensitively; an empty code is rejected, as is one with control or format characters or a space other than U+0020. Files over 5 MB are rejected. Amounts must match `-?digits.dd`; -0.00 is 0.
 - FR-015 Reconciliation can check every calendar day of a given range; a day absent from the portal file must be empty on the dashboard.
 - FR-008 Dates are DD/MM/YYYY partner calendar dates, stored as dates without timezone conversion.
 - FR-009 Commission is signed, two decimals, stored as integer minor units with no floating point.
@@ -71,7 +71,7 @@ than two decimals; concurrent imports; a day in the portal with no data on the d
 - FR-013 The browser screen uses the same import rules as the command line.
 
 ### Key Entities
-Report row (partner, day, code, campaign, registrations, first deposits, commission); Import (file, hash, time, outcome); Day ownership (partner, day, last import).
+Report row (partner, day, code, campaign, registrations, first deposits, commission); Import (file, hash, time, outcome); Day history (partner, day, content hash).
 
 ## Success Criteria
 - SC-001 After both deliveries, 100% of portal days match on all three measures.

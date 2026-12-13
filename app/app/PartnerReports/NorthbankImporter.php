@@ -42,8 +42,10 @@ class NorthbankImporter
         $days = $this->read($path);
 
         return DB::transaction(function () use ($days, $fileName, $force, $expectedState) {
-            // One writer per partner; released at commit or rollback.
-            DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ['partner-reports:'.self::PARTNER]);
+            // One writer per partner; released at commit or rollback. SQLite has one writer anyway.
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ['partner-reports:'.self::PARTNER]);
+            }
 
             $stored = $this->stored($days);
 
@@ -53,15 +55,14 @@ class NorthbankImporter
 
             $result = $this->compare($days, $stored);
 
-            if ($result->unchanged) {
-                return $result;
-            }
-
             if ($result->stale && ! $force) {
                 throw new StaleReportFile($result);
             }
 
-            return $this->replace($days, $result, $fileName, $force);
+            // Also for an unchanged run: a later correction must be able to tell that these rows are old.
+            $this->remember($days);
+
+            return $result->unchanged ? $result : $this->replace($days, $result, $fileName, $force);
         });
     }
 
@@ -88,7 +89,7 @@ class NorthbankImporter
 
     private function compare(array $days, Collection $stored, ?string $stateToken = null): ImportResult
     {
-        $unchanged = true;
+        $changed = [];
         $report = [];
 
         foreach ($days as $day => $codes) {
@@ -111,7 +112,10 @@ class NorthbankImporter
             }
 
             ksort($old, SORT_STRING);
-            $unchanged = $unchanged && $old === $new;
+
+            if ($old !== $new) {
+                $changed[] = $this->dayHash($day, $codes);
+            }
             $removed = array_map('strval', array_keys(array_diff_key($old, $new)));
 
             $report[] = [
@@ -123,12 +127,13 @@ class NorthbankImporter
             ];
         }
 
-        $sha256 = $this->hash($days);
-        $stale = ! $unchanged && DB::table('partner_report_imports')
-            ->where(['partner' => self::PARTNER, 'file_sha256' => $sha256])
+        // Superseded: a day would go back to rows it has been delivered with before.
+        $stale = $changed !== [] && DB::table('partner_report_day_hashes')
+            ->where('partner', self::PARTNER)
+            ->whereIn('day_sha256', $changed)
             ->exists();
 
-        return new ImportResult($sha256, $stale, $unchanged, null, array_sum(array_map('count', $days)), $report, $stateToken);
+        return new ImportResult($this->fileHash($days), $stale, $changed === [], null, array_sum(array_map('count', $days)), $report, $stateToken);
     }
 
     private function replace(array $days, ImportResult $result, string $fileName, bool $force): ImportResult
@@ -168,12 +173,6 @@ class NorthbankImporter
             DB::table('partner_reports')->insert($chunk);
         }
 
-        DB::table('partner_report_days')->upsert(
-            array_map(fn (string $day) => ['partner' => self::PARTNER, 'day' => $day, 'import_id' => $importId], array_keys($days)),
-            ['partner', 'day'],
-            ['import_id'],
-        );
-
         return new ImportResult($result->sha256, $result->stale, false, $importId, $result->rowCount, $result->days);
     }
 
@@ -190,6 +189,19 @@ class NorthbankImporter
         return hash('sha256', $rows->implode("\n"));
     }
 
+    private function remember(array $days): void
+    {
+        $hashes = [];
+
+        foreach ($days as $day => $codes) {
+            $hashes[] = ['partner' => self::PARTNER, 'day' => $day, 'day_sha256' => $this->dayHash($day, $codes)];
+        }
+
+        foreach (array_chunk($hashes, 1000) as $chunk) {
+            DB::table('partner_report_day_hashes')->insertOrIgnore($chunk);
+        }
+    }
+
     private function totals(array $rows): array
     {
         return [
@@ -199,15 +211,25 @@ class NorthbankImporter
         ];
     }
 
-    /** Content identity of a file: its parsed rows, already sorted by day and code. */
-    private function hash(array $days): string
+    /** Content identity of a file, whatever the order of its lines. */
+    private function fileHash(array $days): string
     {
         $hash = hash_init('sha256');
 
         foreach ($days as $day => $codes) {
-            foreach ($codes as $code => $values) {
-                hash_update($hash, json_encode([$day, (string) $code, ...$values], JSON_THROW_ON_ERROR)."\n");
-            }
+            hash_update($hash, $this->dayHash($day, $codes));
+        }
+
+        return hash_final($hash);
+    }
+
+    /** Content identity of one day: its parsed rows, already sorted by code. */
+    private function dayHash(string $day, array $codes): string
+    {
+        $hash = hash_init('sha256');
+
+        foreach ($codes as $code => $values) {
+            hash_update($hash, json_encode([$day, (string) $code, ...$values], JSON_THROW_ON_ERROR)."\n");
         }
 
         return hash_final($hash);

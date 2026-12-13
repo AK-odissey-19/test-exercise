@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchSummary, type CampaignRow } from './api';
 import { ErrorMessage } from './ErrorMessage';
 import { formatZar } from './money';
+import { TableScroll } from './Paged';
 import { toFailure, type Failure } from './state';
 
 interface Props {
@@ -68,42 +69,44 @@ function CampaignTable({ day, rows }: { day: string; rows: CampaignRow[] }) {
   );
 
   return (
-    <table>
-      <caption>Northbank, {day}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Campaign</th>
-          <th scope="col" className="number">
-            Registrations
-          </th>
-          <th scope="col" className="number">
-            First deposits
-          </th>
-          <th scope="col" className="number">
-            Commission
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.campaign ?? 'unassigned'} className={row.campaign === null ? 'unassigned' : undefined}>
-            <th scope="row">
-              {row.campaign === null ? 'Unassigned (unknown tracking codes)' : `Campaign ${row.campaign}`}
+    <TableScroll>
+      <table>
+        <caption>Northbank, {day}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Campaign</th>
+            <th scope="col" className="number">
+              Registrations
             </th>
-            <td className="number">{row.registrations}</td>
-            <td className="number">{row.first_deposits}</td>
-            <td className="number">{formatZar(row.commission_minor)}</td>
+            <th scope="col" className="number">
+              First deposits
+            </th>
+            <th scope="col" className="number">
+              Commission
+            </th>
           </tr>
-        ))}
-      </tbody>
-      <tfoot>
-        <tr>
-          <th scope="row">Total</th>
-          <td className="number">{total.registrations}</td>
-          <td className="number">{total.first_deposits}</td>
-          <td className="number">{formatZar(total.commission_minor)}</td>
-        </tr>
-      </tfoot>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.campaign ?? 'unassigned'} className={row.campaign === null ? 'unassigned' : undefined}>
+              <th scope="row">
+                {row.campaign === null ? 'Unassigned (unknown tracking codes)' : `Campaign ${row.campaign}`}
+              </th>
+              <td className="number">{row.registrations}</td>
+              <td className="number">{row.first_deposits}</td>
+              <td className="number">{formatZar(row.commission_minor)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td className="number">{total.registrations}</td>
+            <td className="number">{total.first_deposits}</td>
+            <td className="number">{formatZar(total.commission_minor)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </TableScroll>
   );
 }

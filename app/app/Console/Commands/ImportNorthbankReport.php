@@ -17,7 +17,7 @@ class ImportNorthbankReport extends Command
     protected $signature = 'partner-reports:import-northbank
         {file : Northbank Affiliate Report (CSV)}
         {--dry-run : Show what would change and write nothing}
-        {--force : Apply a file whose rows were imported before and have since been replaced}';
+        {--force : Apply a file that brings back rows of a day that have since been replaced}';
 
     protected $description = 'Import one Northbank ZA report; it replaces the days present in the file';
 
@@ -52,7 +52,7 @@ class ImportNorthbankReport extends Command
             $this->info('No changes: the stored report already matches this file.');
         } elseif ($this->option('dry-run')) {
             if ($result->stale) {
-                $this->warn('Superseded file: these rows were imported before. The import needs --force.');
+                $this->warn('Superseded file: it would bring back rows that have since been replaced. The import needs --force.');
             }
             $this->info('Dry run: nothing was written.');
         } else {

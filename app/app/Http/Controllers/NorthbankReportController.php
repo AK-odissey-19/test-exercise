@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\PartnerReports\InvalidReportFile;
+use App\PartnerReports\NorthbankCsv;
 use App\PartnerReports\NorthbankImporter;
 use App\PartnerReports\ReportStateChanged;
 use App\PartnerReports\StaleReportFile;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 
 class NorthbankReportController extends Controller
 {
-    private const FILE_RULES = ['file' => ['required', 'file', 'max:5120']];
+    private const FILE_RULES = ['file' => ['required', 'file', 'max:'.(NorthbankCsv::MAX_BYTES / 1024)]];
 
     public function __construct(private readonly NorthbankImporter $importer) {}
 
@@ -51,10 +52,8 @@ class NorthbankReportController extends Controller
         $validator = Validator::make($request->all(), $rules);
 
         if ($validator->fails()) {
-            return $this->invalid($validator->errors()->first(), array_map(
-                fn (string $message) => ['line' => null, 'message' => $message],
-                $validator->errors()->all(),
-            ));
+            // Not about a line of the file: the message says it all.
+            return $this->invalid(implode(' ', $validator->errors()->all()), []);
         }
 
         try {

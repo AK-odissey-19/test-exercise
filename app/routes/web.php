@@ -13,6 +13,14 @@ Route::get('/reports/partners-summary', function (Request $request) {
         'day' => ['required', 'date_format:Y-m-d'],
     ]);
 
+    // PostgreSQL raises on year 0 and on bytes that are not UTF-8 text; SQLite matched nothing
+    // and consumers got an empty list.
+    if (str_starts_with($filters['day'], '0000')
+        || ! mb_check_encoding($filters['partner'], 'UTF-8')
+        || str_contains($filters['partner'], "\0")) {
+        return response()->json(['data' => []]);
+    }
+
     $rows = DB::table('partner_reports')
         ->where($filters)
         ->select('campaign')

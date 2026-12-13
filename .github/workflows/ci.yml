@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # The web image build runs the frontend unit tests, type check and build.
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T app php artisan test
+      - run: docker compose run --rm -T reconcile pytest -q
+      - name: Delivery scenario ends matching the portal
+        run: |
+          import() { docker compose exec -T app php artisan partner-reports:import-northbank "fixtures/$1"; }
+          import initial.csv
+          import replacement.csv
+          docker compose run --rm -T reconcile python -m reconcile /data/portal.csv
+      - if: failure()
+        run: docker compose logs --no-color

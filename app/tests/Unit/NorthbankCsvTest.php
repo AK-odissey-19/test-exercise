@@ -107,6 +107,12 @@ class NorthbankCsvTest extends TestCase
             'too long code' => ['02/06/2026,'.str_repeat('x', 256).',1,0,1.00', 'Tracking ID'],
             'code not UTF-8' => ["02/06/2026,NB-\xE9,1,0,1.00", 'Tracking ID'],
             'code with NUL' => ["02/06/2026,NB\0A,1,0,1.00", 'Tracking ID'],
+            'zero-width space' => ["02/06/2026,NB-A\u{200B},1,0,1.00", 'Tracking ID'],
+            'soft hyphen' => ["02/06/2026,NB-\u{AD}A,1,0,1.00", 'Tracking ID'],
+            'BOM inside a code' => ["02/06/2026,\u{FEFF}NB-A,1,0,1.00", 'Tracking ID'],
+            'non-breaking space' => ["02/06/2026,NB-A\u{A0},1,0,1.00", 'Tracking ID'],
+            'ideographic space' => ["02/06/2026,NB\u{3000}A,1,0,1.00", 'Tracking ID'],
+            'line separator' => ["02/06/2026,NB-A\u{2028},1,0,1.00", 'Tracking ID'],
             'negative count' => ['02/06/2026,A,-1,0,1.00', 'Sign Ups'],
             'fraction count' => ['02/06/2026,A,1,1.5,1.00', 'First Depositors'],
             'empty count' => ['02/06/2026,A,,0,1.00', 'Sign Ups'],
@@ -167,6 +173,22 @@ class NorthbankCsvTest extends TestCase
 
         $this->assertCount(100, $errors);
         $this->assertSame(2, $errors[0]['line']);
+    }
+
+    public function test_ordinary_spaces_and_non_latin_letters_are_kept(): void
+    {
+        $days = $this->parse("02/06/2026,spring promo é,1,0,1.00");
+
+        $this->assertSame(['spring promo é'], array_keys($days['2026-06-02']));
+    }
+
+    public function test_file_size_limit(): void
+    {
+        $head = self::HEADER."\n02/06/2026,A,1,0,1.00\n";
+        $atLimit = $head.str_repeat("\n", 5 * 1024 * 1024 - strlen($head));
+
+        $this->assertCount(1, $this->parseRaw($atLimit));
+        $this->assertInvalid($atLimit."\n", null, '5 MB');
     }
 
     public function test_unreadable_file(): void

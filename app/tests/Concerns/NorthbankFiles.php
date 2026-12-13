@@ -36,7 +36,7 @@ trait NorthbankFiles
     {
         return array_map(fn (string $table) => DB::table($table)->get()->map(fn ($row) => (array) $row)->sortBy(
             fn (array $row) => json_encode($row)
-        )->values()->all(), ['partner_reports', 'partner_report_imports', 'partner_report_days']);
+        )->values()->all(), ['partner_reports', 'partner_report_imports', 'partner_report_day_hashes']);
     }
 
     private function summary(string $day, string $partner = 'northbank_za'): array

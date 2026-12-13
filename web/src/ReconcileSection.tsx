@@ -3,7 +3,8 @@ import { METRIC_LABELS, METRICS, reconcile, type ReconcileDay, type Reconciliati
 import { ErrorMessage } from './ErrorMessage';
 import { snapshot } from './files';
 import { formatZar } from './money';
-import { rangeError, toFailure, type Failure } from './state';
+import { Group, Paged, TableScroll } from './Paged';
+import { PAGE_DAYS, rangeError, toFailure, type Failure } from './state';
 
 type Outcome = { dataVersion: number } & ({ result: Reconciliation } | { failure: Failure });
 
@@ -118,7 +119,13 @@ export function ReconcileSection({ dataVersion }: { dataVersion: number }) {
 }
 
 function Result({ result }: { result: Reconciliation }) {
-  const differing = result.days.filter((day) => day.differences.length > 0).length;
+  const differing = result.days.filter((day) => day.differences.length > 0);
+  const matching = result.days.filter((day) => day.differences.length === 0);
+  const days = (list: ReconcileDay[]) => (
+    <Paged items={list} size={PAGE_DAYS}>
+      {(shown) => shown.map((day) => <DayResult key={day.day} day={day} />)}
+    </Paged>
+  );
 
   return (
     <>
@@ -128,12 +135,21 @@ function Result({ result }: { result: Reconciliation }) {
         </div>
       ) : (
         <div className="notice notice-error" role="alert">
-          <strong>Does not match.</strong> {differing} of {result.days.length} days differ.
+          <strong>Does not match.</strong> {differing.length} of {result.days.length} days differ.
         </div>
       )}
-      {result.days.map((day) => (
-        <DayResult key={day.day} day={day} />
-      ))}
+      {result.days.length <= PAGE_DAYS ? (
+        days(result.days)
+      ) : (
+        <>
+          {differing.length > 0 && (
+            <Group title={`Days that differ (${differing.length})`} open>
+              {days(differing)}
+            </Group>
+          )}
+          {matching.length > 0 && <Group title={`Matching days (${matching.length})`}>{days(matching)}</Group>}
+        </>
+      )}
     </>
   );
 }
@@ -144,39 +160,41 @@ function DayResult({ day }: { day: ReconcileDay }) {
 
   return (
     <div className="day">
-      <table>
-        <caption>
-          {day.day}{' '}
-          <span className={`badge ${differs ? 'badge-differs' : 'badge-match'}`}>{differs ? 'Differs' : 'Match'}</span>
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Measure</th>
-            <th scope="col" className="number">
-              Portal
-            </th>
-            <th scope="col" className="number">
-              Dashboard
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {METRICS.map((metric) => {
-            const wrong = unexpected || day.differences.includes(metric);
-            const show = (value: number) => (metric === 'commission_minor' ? formatZar(value) : value);
-            return (
-              <tr key={metric} className={wrong ? 'changed' : undefined}>
-                <th scope="row">{METRIC_LABELS[metric]}</th>
-                <td className="number">{day.portal ? show(day.portal[metric]) : 'not in file'}</td>
-                <td className="number">
-                  {show(day.dashboard[metric])}
-                  {wrong && <span className="tag">differs</span>}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <TableScroll>
+        <table>
+          <caption>
+            {day.day}{' '}
+            <span className={`badge ${differs ? 'badge-differs' : 'badge-match'}`}>{differs ? 'Differs' : 'Match'}</span>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col" className="number">
+                Portal
+              </th>
+              <th scope="col" className="number">
+                Dashboard
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {METRICS.map((metric) => {
+              const wrong = unexpected || day.differences.includes(metric);
+              const show = (value: number) => (metric === 'commission_minor' ? formatZar(value) : value);
+              return (
+                <tr key={metric} className={wrong ? 'changed' : undefined}>
+                  <th scope="row">{METRIC_LABELS[metric]}</th>
+                  <td className="number">{day.portal ? show(day.portal[metric]) : 'not in file'}</td>
+                  <td className="number">
+                    {show(day.dashboard[metric])}
+                    {wrong && <span className="tag">differs</span>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
       {day.missing && <p className="hint">The dashboard has no data for this day.</p>}
       {unexpected && <p className="hint">The dashboard has data for this day, but the portal file does not list it.</p>}
     </div>

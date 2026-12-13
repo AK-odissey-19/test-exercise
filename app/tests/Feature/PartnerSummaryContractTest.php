@@ -29,6 +29,19 @@ class PartnerSummaryContractTest extends TestCase
         );
     }
 
+    /** PostgreSQL raises on these; SQLite matched nothing. */
+    public function test_filters_that_can_match_nothing_still_return_an_empty_list(): void
+    {
+        $this->row('legacy', 'A', 7, 4, 1, 1250);
+
+        foreach (['partner=legacy&day=0000-01-01', 'partner=%ff&day=2026-06-02', 'partner=legacy%00x&day=2026-06-02'] as $query) {
+            $response = $this->get("/reports/partners-summary?$query", ['Accept' => 'application/json']);
+
+            $this->assertSame(200, $response->status(), $query);
+            $this->assertSame('{"data":[]}', $response->getContent(), $query);
+        }
+    }
+
     private function row(string $partner, string $code, ?int $campaign, int $registrations, int $firstDeposits, int $commission): void
     {
         DB::table('partner_reports')->insert([

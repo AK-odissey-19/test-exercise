@@ -7,6 +7,9 @@ use Carbon\CarbonImmutable;
 /** Reads and validates a whole Northbank Affiliate Report. */
 class NorthbankCsv
 {
+    /** The same limit for the command and the upload; a year of reports is about 1 MB. */
+    public const MAX_BYTES = 5 * 1024 * 1024;
+
     private const HEADER = ['Report Date', 'Tracking ID', 'Sign Ups', 'First Depositors', 'Net Commission (ZAR)'];
 
     private const TIMEZONE = 'Africa/Johannesburg';
@@ -29,6 +32,10 @@ class NorthbankCsv
     {
         if (! is_file($path) || ! is_readable($path)) {
             $this->fail(null, "Cannot read the file: $path");
+        }
+
+        if (filesize($path) > self::MAX_BYTES) {
+            $this->fail(null, 'The file is larger than 5 MB; split it by days.');
         }
 
         $file = fopen($path, 'r');
@@ -124,9 +131,10 @@ class NorthbankCsv
 
         $code = trim($code);
 
-        // \p{Cc} rejects control characters; the u flag also fails on invalid UTF-8.
-        if (! preg_match('~^[^\p{Cc}]{1,255}\z~u', $code)) {
-            throw new \UnexpectedValueException('Tracking ID must be 1 to 255 printable UTF-8 characters.');
+        // No control or format characters and no space but U+0020: an invisible character would make
+        // a look-alike of a mapped code. The u flag also fails on invalid UTF-8.
+        if (! preg_match('~^(?: |[^\p{Cc}\p{Cf}\p{Z}]){1,255}\z~u', $code)) {
+            throw new \UnexpectedValueException('Tracking ID must be 1 to 255 printable characters, without invisible or unusual space characters.');
         }
 
         return [$day, $code, [

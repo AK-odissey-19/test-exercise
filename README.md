@@ -1,5 +1,8 @@
 # Add a partner to Partners Summary
 
+> **Solution:** start with [HANDOVER.md](HANDOVER.md) (run commands, results, limits) and [SPEC.md](SPEC.md).
+> It runs in Docker on PostgreSQL; the setup steps below are the original task text.
+
 Operations asks: “Please add Northbank ZA’s Affiliate Report to Partners Summary. Before we enable it, show me that the dashboard matches the partner portal. We’ll need the last year of reports.”
 
 You own this change in an existing Laravel reporting flow. The starter provides the reporting table, a JSON summary route used by the dashboard, and a feature test for an existing partner. All partner data is synthetic.

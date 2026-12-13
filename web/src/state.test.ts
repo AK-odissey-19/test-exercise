@@ -3,6 +3,8 @@ import { ApiError, type FilePreview, type PreviewDay } from './api';
 import {
   canImport,
   dayStatus,
+  errorView,
+  summarize,
   importReducer,
   initialState,
   rangeError,
@@ -175,5 +177,38 @@ describe('rangeError', () => {
   it('rejects half a range or a reversed one', () => {
     expect(rangeError('2026-06-02', '')).not.toBeNull();
     expect(rangeError('2026-06-03', '2026-06-02')).not.toBeNull();
+  });
+});
+
+describe('summarize', () => {
+  it('groups days and lists each code once', () => {
+    const summary = summarize([
+      day({ day: '2026-06-01', before: null, unassigned_codes: ['NB-X'] }),
+      day({ day: '2026-06-02', removed_codes: ['NB-OLD'], unassigned_codes: ['NB-X'] }),
+      day({ day: '2026-06-03' }),
+      day({ day: '2026-06-04', after: { ...totals, registrations: 9 }, removed_codes: ['NB-OLD'] }),
+    ]);
+    expect(summary.changed.map((d) => d.day)).toEqual(['2026-06-02', '2026-06-04']);
+    expect(summary.added).toHaveLength(1);
+    expect(summary.sameTotals).toHaveLength(1);
+    expect(summary.removedCodes).toEqual(['NB-OLD']);
+    expect(summary.unassignedCodes).toEqual(['NB-X']);
+  });
+});
+
+describe('errorView', () => {
+  it('does not repeat the message as a list item', () => {
+    const view = errorView({ message: 'Too big', errors: [{ line: null, message: 'Too big' }] });
+    expect(view).toEqual({ message: 'Too big', errors: [] });
+  });
+
+  it('keeps the line number when a line error repeats the message', () => {
+    const errors = [{ line: 3, message: 'bad date' }];
+    expect(errorView({ message: 'bad date', errors })).toEqual({ message: 'The file was not accepted.', errors });
+  });
+
+  it('leaves different texts alone', () => {
+    const failure = { message: 'Invalid file', errors: [{ line: 3, message: 'bad date' }] };
+    expect(errorView(failure)).toEqual(failure);
   });
 });

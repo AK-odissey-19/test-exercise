@@ -151,3 +151,39 @@ export function rangeError(from: string, to: string): string | null {
   // ISO dates compare correctly as text, so no timezone is involved.
   return from > to ? 'The "from" date is after the "to" date.' : null;
 }
+
+/** Up to this many days everything is shown at once; longer lists are grouped and paged. */
+export const PAGE_DAYS = 7;
+
+export interface PreviewSummary {
+  /** Days whose totals change or that lose tracking codes: the ones to look at first. */
+  changed: PreviewDay[];
+  added: PreviewDay[];
+  sameTotals: PreviewDay[];
+  removedCodes: string[];
+  unassignedCodes: string[];
+}
+
+const distinct = (codes: string[]) => [...new Set(codes)].sort();
+
+export function summarize(days: PreviewDay[]): PreviewSummary {
+  const summary: PreviewSummary = {
+    changed: [],
+    added: [],
+    sameTotals: [],
+    removedCodes: distinct(days.flatMap((day) => day.removed_codes)),
+    unassignedCodes: distinct(days.flatMap((day) => day.unassigned_codes)),
+  };
+  for (const day of days) {
+    const status = dayStatus(day);
+    (status === 'changed' ? summary.changed : status === 'new' ? summary.added : summary.sameTotals).push(day);
+  }
+  return summary;
+}
+
+/** Keeps one copy of each error text, without ever losing a line number. */
+export function errorView({ message, errors }: Failure): Failure {
+  const items = errors.filter((error) => error.line !== null || error.message !== message);
+  const repeated = items.some((error) => error.message === message);
+  return { message: repeated ? 'The file was not accepted.' : message, errors: items };
+}

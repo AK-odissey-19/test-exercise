@@ -96,6 +96,17 @@ class ImportNorthbankCommandTest extends TestCase
         $this->assertSame([18, 4, 19345], $this->totals('2026-06-02'));
     }
 
+    public function test_a_file_over_the_size_limit_exits_1_with_a_message(): void
+    {
+        $file = $this->csv(...array_fill(0, 220000, '02/06/2026,NB-A,1,0,1.00'));
+
+        [$code, $output] = $this->import($file);
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('larger than 5 MB', $output);
+        $this->assertDatabaseCount('partner_reports', 0);
+    }
+
     public function test_a_missing_file_exits_1(): void
     {
         [$code, $output] = $this->import('/nonexistent.csv');

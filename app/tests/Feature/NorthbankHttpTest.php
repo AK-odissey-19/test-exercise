@@ -146,7 +146,7 @@ class NorthbankHttpTest extends TestCase
         $this->assertDatabaseCount('partner_report_imports', 0);
     }
 
-    public function test_request_problems_use_the_same_422_shape(): void
+    public function test_request_problems_are_a_422_with_the_text_in_message_only(): void
     {
         $cases = [
             'missing' => [],
@@ -160,16 +160,16 @@ class NorthbankHttpTest extends TestCase
                 // No Accept header: still JSON, never a redirect.
                 $response = $this->post($url, $payload);
                 $this->assertSame(422, $response->status(), $name);
-                $this->assertNull($response->json('errors.0.line'), $name);
-                $this->assertSame(['line', 'message'], array_keys($response->json('errors.0')), $name);
+                $this->assertSame(['message', 'errors'], array_keys($response->json()), $name);
+                $this->assertSame([], $response->json('errors'), $name);
                 $this->assertNotEmpty($response->json('message'), $name);
             }
         }
 
-        $this->send(self::IMPORTS, $this->fixture('initial'), ['force' => 'maybe'])->assertUnprocessable()
-            ->assertJsonPath('errors.0.line', null);
-        $this->send(self::IMPORTS, $this->fixture('initial'), ['expected_state' => ['x']])->assertUnprocessable()
-            ->assertJsonPath('errors.0.line', null);
+        foreach ([['force' => 'maybe'], ['expected_state' => ['x']]] as $fields) {
+            $this->send(self::IMPORTS, $this->fixture('initial'), $fields)->assertUnprocessable()
+                ->assertJsonPath('errors', []);
+        }
         $this->assertDatabaseCount('partner_reports', 0);
     }
 

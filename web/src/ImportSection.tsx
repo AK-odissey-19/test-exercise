@@ -1,9 +1,20 @@
-import { useReducer, useRef, type ChangeEvent } from 'react';
+import { useReducer, useRef, type ChangeEvent, type ReactNode } from 'react';
 import { ApiError, applyImport, METRIC_LABELS, METRICS, previewImport, type Preview, type PreviewDay } from './api';
 import { ErrorMessage } from './ErrorMessage';
 import { snapshot } from './files';
 import { formatZar } from './money';
-import { canImport, changedMetrics, dayStatus, importReducer, initialState, shouldForce, toFailure } from './state';
+import { Group, Paged, TableScroll } from './Paged';
+import {
+  canImport,
+  changedMetrics,
+  dayStatus,
+  importReducer,
+  initialState,
+  PAGE_DAYS,
+  shouldForce,
+  summarize,
+  toFailure,
+} from './state';
 
 interface Props {
   onImported: (firstDay: string | undefined) => void;
@@ -104,31 +115,48 @@ export function ImportSection({ onImported }: Props) {
         </button>
       )}
 
-      {preview && <Outcome preview={preview} imported={status === 'imported'} />}
-
-      {preview && status !== 'imported' && !preview.unchanged && (
-        <div className="confirm">
-          {preview.stale && (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={state.force}
-                disabled={busy}
-                onChange={(event) => dispatch({ type: 'forceChanged', force: event.currentTarget.checked })}
-              />
-              <span>I understand this is an old file. Replace the newer numbers with it anyway.</span>
-            </label>
+      {preview && (
+        <Outcome preview={preview} imported={status === 'imported'}>
+          {status !== 'imported' && !preview.unchanged && (
+            <div className="confirm">
+              {preview.stale && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={state.force}
+                    disabled={busy}
+                    onChange={(event) => dispatch({ type: 'forceChanged', force: event.currentTarget.checked })}
+                  />
+                  <span>I understand this is an old file. Replace the newer numbers with it anyway.</span>
+                </label>
+              )}
+              <button
+                type="button"
+                className="primary"
+                onClick={() => void confirmImport()}
+                disabled={!canImport(state)}
+              >
+                {preview.stale ? 'Force import' : 'Import'}
+              </button>
+            </div>
           )}
-          <button type="button" className="primary" onClick={() => void confirmImport()} disabled={!canImport(state)}>
-            {preview.stale ? 'Force import' : 'Import'}
-          </button>
-        </div>
+        </Outcome>
       )}
     </section>
   );
 }
 
-function Outcome({ preview, imported }: { preview: Preview; imported: boolean }) {
+function Outcome({ preview, imported, children }: { preview: Preview; imported: boolean; children: ReactNode }) {
+  const summary = summarize(preview.days);
+  const few = preview.days.length <= PAGE_DAYS;
+  const days = (list: PreviewDay[]) => (
+    <Paged items={list} size={PAGE_DAYS}>
+      {(shown) =>
+        shown.map((day) => <DayChange key={day.day} day={day} imported={imported} unchanged={preview.unchanged} />)
+      }
+    </Paged>
+  );
+
   return (
     <>
       {imported && !preview.unchanged && (
@@ -147,10 +175,54 @@ function Outcome({ preview, imported }: { preview: Preview; imported: boolean })
           changed since. Importing it would put the old numbers back.
         </div>
       )}
-      {preview.days.map((day) => (
-        <DayChange key={day.day} day={day} imported={imported} unchanged={preview.unchanged} />
-      ))}
+      <dl className="summary">
+        <Count label="Days in file" value={preview.days.length} />
+        <Count label="New days" value={summary.added.length} />
+        <Count label="Changed days" value={summary.changed.length} />
+        <Count label="Same totals" value={summary.sameTotals.length} />
+        <Count label="Removed codes" value={summary.removedCodes.length} />
+        <Count label="Unknown codes" value={summary.unassignedCodes.length} />
+      </dl>
+      <CodeList title={imported ? 'Tracking codes removed' : 'Tracking codes that will be removed'} codes={summary.removedCodes} />
+      <CodeList title="Unknown tracking codes (not linked to any campaign)" codes={summary.unassignedCodes} />
+      {children}
+      {few ? (
+        days(preview.days)
+      ) : (
+        <>
+          {summary.changed.length > 0 && (
+            <Group title={`Changed days (${summary.changed.length})`} open>
+              {days(summary.changed)}
+            </Group>
+          )}
+          {summary.added.length > 0 && <Group title={`New days (${summary.added.length})`}>{days(summary.added)}</Group>}
+          {summary.sameTotals.length > 0 && (
+            <Group title={`Days with the same totals (${summary.sameTotals.length})`}>{days(summary.sameTotals)}</Group>
+          )}
+        </>
+      )}
     </>
+  );
+}
+
+function Count({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+function CodeList({ title, codes }: { title: string; codes: string[] }) {
+  if (codes.length === 0) return null;
+  return (
+    <div className="notice notice-warning">
+      <strong>{title}:</strong>{' '}
+      <Paged items={codes} size={30}>
+        {(shown) => <span>{shown.join(', ')}</span>}
+      </Paged>
+    </div>
   );
 }
 
@@ -164,48 +236,41 @@ function DayChange({ day, imported, unchanged }: { day: PreviewDay; imported: bo
 
   return (
     <div className="day">
-      <table>
-        <caption>
-          {day.day} <span className={`badge badge-${kind}`}>{unchanged ? 'No change' : STATUS_LABELS[kind]}</span>
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Measure</th>
-            <th scope="col" className="number">
-              {imported ? 'Was' : 'Now'}
-            </th>
-            <th scope="col" className="number">
-              {imported ? 'Saved' : 'After import'}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {METRICS.map((metric) => {
-            const isChanged = day.before !== null && changed.includes(metric);
-            return (
-              <tr key={metric} className={isChanged ? 'changed' : undefined}>
-                <th scope="row">{METRIC_LABELS[metric]}</th>
-                <td className="number">{day.before ? show(metric, day.before[metric]) : 'no data'}</td>
-                <td className="number">
-                  {show(metric, day.after[metric])}
-                  {isChanged && <span className="tag">changed</span>}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {day.removed_codes.length > 0 && (
-        <p className="notice notice-warning">
-          <strong>Tracking codes {imported ? 'removed' : 'that will be removed'}:</strong>{' '}
-          {day.removed_codes.join(', ')}
-        </p>
-      )}
-      {day.unassigned_codes.length > 0 && (
-        <p className="notice notice-warning">
-          <strong>Unknown tracking codes (not linked to any campaign):</strong> {day.unassigned_codes.join(', ')}
-        </p>
-      )}
+      <TableScroll>
+        <table>
+          <caption>
+            {day.day} <span className={`badge badge-${kind}`}>{unchanged ? 'No change' : STATUS_LABELS[kind]}</span>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col" className="number">
+                {imported ? 'Was' : 'Now'}
+              </th>
+              <th scope="col" className="number">
+                {imported ? 'Saved' : 'After import'}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {METRICS.map((metric) => {
+              const isChanged = day.before !== null && changed.includes(metric);
+              return (
+                <tr key={metric} className={isChanged ? 'changed' : undefined}>
+                  <th scope="row">{METRIC_LABELS[metric]}</th>
+                  <td className="number">{day.before ? show(metric, day.before[metric]) : 'no data'}</td>
+                  <td className="number">
+                    {show(metric, day.after[metric])}
+                    {isChanged && <span className="tag">changed</span>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
+      <CodeList title={imported ? 'Tracking codes removed' : 'Tracking codes that will be removed'} codes={day.removed_codes} />
+      <CodeList title="Unknown tracking codes (not linked to any campaign)" codes={day.unassigned_codes} />
     </div>
   );
 }
