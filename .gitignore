@@ -1,0 +1,12 @@
+.DS_Store
+.idea/
+vendor/
+node_modules/
+.env
+*.sqlite
+__pycache__/
+.pytest_cache/
+dist/
+vacation.txt
+SESSION_NOTES.ua.md
+README.ua.md

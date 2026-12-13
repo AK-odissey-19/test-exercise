@@ -1,0 +1,45 @@
+name: northbank
+
+services:
+  app:
+    build: ./docker/app
+    volumes:
+      - ./app:/var/www/html
+    ports:
+      - "127.0.0.1:8181:8000"
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: northbank
+      DB_USERNAME: northbank
+      DB_PASSWORD: northbank
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+      start_interval: 2s
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: northbank
+      POSTGRES_USER: northbank
+      POSTGRES_PASSWORD: northbank
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/db/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    healthcheck:
+      # TCP, so the check stays red while the first-run init scripts are still running.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "northbank", "-d", "northbank"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:
