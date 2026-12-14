@@ -24,16 +24,12 @@
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <!--
-            Tests refresh the database, so they must never reach the dev one. The container
-            already defines DB_* variables and Laravel reads $_SERVER first, which <env>
-            does not touch (even with force): the <server> entries are the ones that win.
+            SQLite in memory unless the environment names a database: Docker sets PostgreSQL,
+            and tests/TestCase.php then moves the run to the test database.
         -->
-        <server name="DB_CONNECTION" value="pgsql"/>
-        <server name="DB_DATABASE" value="northbank_test"/>
-        <server name="DB_URL" value=""/>
-        <env name="DB_CONNECTION" value="pgsql" force="true"/>
-        <env name="DB_DATABASE" value="northbank_test" force="true"/>
-        <env name="DB_URL" value="" force="true"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

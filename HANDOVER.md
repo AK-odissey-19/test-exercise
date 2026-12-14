@@ -2,7 +2,7 @@
 
 ## Run it
 
-Only Docker with Compose is needed.
+Only Docker with Compose is needed. If a port is taken: `NB_WEB_PORT=9180 NB_APP_PORT=9181 docker compose up -d --build --wait`.
 
 ```sh
 docker compose up -d --build --wait
@@ -27,6 +27,18 @@ docker compose run --rm reconcile python -m reconcile /data/portal.csv
 Import exit codes: `0` imported or nothing to change, `1` invalid file (nothing written, errors name the line),
 `2` refused: the file would bring a day back to rows that were delivered before (even as part of another
 file). `--force` applies it anyway.
+
+### Without Docker
+
+The task's own setup also works, on SQLite (PHP 8.2+, Composer). In `app/`:
+
+```sh
+composer install && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate && php artisan test
+```
+
+Two PostgreSQL-only tests (locking, failure in the middle of a write) are skipped there. The command and the
+summary endpoint work; the screen and the Python check need Docker.
 
 ## Final daily totals against the portal
 

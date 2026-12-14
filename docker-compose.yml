@@ -6,7 +6,7 @@ services:
     volumes:
       - ./app:/var/www/html
     ports:
-      - "127.0.0.1:8181:8000"
+      - "127.0.0.1:${NB_APP_PORT:-8181}:8000"
     environment:
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -58,7 +58,7 @@ services:
   web:
     build: ./web
     ports:
-      - "127.0.0.1:8180:80"
+      - "127.0.0.1:${NB_WEB_PORT:-8180}:80"
     depends_on:
       app:
         condition: service_healthy
