@@ -118,5 +118,5 @@ are assumptions, not business confirmation. Output was checked by tests written 
 independent review.
 
 Found by that checking: PostgreSQL breaking the existing response, a lockfile that did not install on the stated
-PHP version, PHP's 2 MB upload limit, a large file exhausting memory, and an import that could overwrite numbers
+PHP version, tests failing without Docker, PHP's 2 MB upload limit, a large file exhausting memory, and an import that could overwrite numbers
 changed after its preview. All are fixed.
