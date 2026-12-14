@@ -33,5 +33,5 @@ works with. The task only says SQLite is sufficient, so the change of database i
 | Partner identifier | `northbank_za` |
 
 ## Scope
-Required: import command, endpoint preserved, feature tests, handover. Additions beyond the README (the vacancy
+Required: import command, endpoint preserved, feature tests, handover. Additions beyond the task (the vacancy
 stack, built and committed after the core): Python reconciliation, React screen, ClickHouse measurement.
